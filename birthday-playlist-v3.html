@@ -86,6 +86,17 @@ box-shadow:0 0 18px color-mix(in srgb,var(--shade) 70%,transparent),0 3px 10px r
 @keyframes pfall{from{transform:translate(0,-40px) rotate(0)}to{transform:translate(var(--dx),calc(100vh + 80px)) rotate(var(--r))}}
 #intro{position:absolute;inset:0;z-index:30;background:radial-gradient(120% 80% at 50% 25%,var(--shade),#1a0a1f 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .9s}
 #intro.gone{opacity:0;pointer-events:none}
+#gate{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(120% 80% at 50% 25%,var(--shade),#1a0a1f 78%);transition:opacity .8s}
+#gate.gone{opacity:0;pointer-events:none}
+.gate-card{width:min(100%,340px);padding:26px 24px 24px;border:1px solid rgba(255,255,255,.15);border-radius:24px;background:rgba(29,10,26,.55);box-shadow:0 20px 50px rgba(0,0,0,.28);backdrop-filter:blur(12px);text-align:center}
+.gate-title{margin:0 0 18px;font:700 24px 'Dancing Script',cursive;color:#ffd6e3}
+.pw-dots{height:42px;margin:0 auto 7px;color:#fff;font-size:25px;letter-spacing:12px;white-space:nowrap}
+.pw-error{height:22px;margin:0 0 12px;color:#ffb3c8;font-size:13px}
+#pwKeys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:250px;margin:0 auto}
+.pw-key{height:54px;border:1px solid rgba(255,255,255,.14);border-radius:17px;background:rgba(255,255,255,.09);color:#fff;font:600 22px 'Fraunces',Georgia,serif;box-shadow:0 5px 16px rgba(0,0,0,.16);touch-action:manipulation}
+.pw-key:active{transform:scale(.94);background:rgba(255,107,152,.35)}
+.pw-key.utility{font-size:15px;color:#ffd6e3}
+
 .hint{font:700 24px 'Dancing Script',cursive;color:#ffd6e3;margin:0 0 30px;transition:opacity .4s;position:relative}
 .open .hint{opacity:0}
 #env{position:relative;width:260px;height:170px;perspective:900px;transition:opacity .8s,transform 1s}
@@ -157,6 +168,21 @@ box-shadow:0 0 18px color-mix(in srgb,var(--shade) 70%,transparent),0 3px 10px r
 </head>
 <body>
 <div id="view">
+  <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div class="fx" id="fxGate"></div>
+    <p class="hint">A little surprise</p>
+    <div class="gate-card">
+      <p class="gate-title" id="gateTitle">Enter password</p>
+      <div class="pw-dots" id="pwDots" aria-live="polite" aria-label="Password: empty">? ? ? ?</div>
+      <p class="pw-error" id="pwError" aria-live="polite"></p>
+      <div id="pwKeys" aria-label="Number keypad">
+        <button class="pw-key" type="button" data-digit="1">1</button><button class="pw-key" type="button" data-digit="2">2</button><button class="pw-key" type="button" data-digit="3">3</button>
+        <button class="pw-key" type="button" data-digit="4">4</button><button class="pw-key" type="button" data-digit="5">5</button><button class="pw-key" type="button" data-digit="6">6</button>
+        <button class="pw-key" type="button" data-digit="7">7</button><button class="pw-key" type="button" data-digit="8">8</button><button class="pw-key" type="button" data-digit="9">9</button>
+        <button class="pw-key utility" type="button" data-action="clear">Clear</button><button class="pw-key" type="button" data-digit="0">0</button><button class="pw-key utility" type="button" data-action="backspace" aria-label="Delete last digit">?</button>
+      </div>
+    </div>
+  </div>
   <div id="ground"></div>
   <div id="actors"><div id="av"><div class="fig"><div class="head" id="head"></div><div class="body"></div><div class="leg a"></div><div class="leg b"></div></div></div></div>
   <div id="hud"><div><small>Stop <span id="lv">0</span> of <span id="nt">7</span></small><b id="pl">Happy birthday</b></div></div>
@@ -319,6 +345,13 @@ const icon=()=>$('cd').classList.toggle('spin',started&&on);
 function setSong(n){view.style.setProperty('--shade',SHADES[n]);t0s=performance.now();
   if(on&&song.paused)song.play().catch(()=>{})}
 $('cd').onclick=()=>{if(!started){started=true;on=true;setSong(Math.min(at,N-1))}else{on=!on;on?song.play().catch(()=>{}):song.pause()}icon()};
+let passcode='',gateMusicStarted=false;
+const gate=$('gate'),pwDots=$('pwDots'),pwError=$('pwError');
+function paintPasscode(){pwDots.textContent=Array.from({length:4},(_,i)=>i<passcode.length?'?':'?').join(' ');pwDots.setAttribute('aria-label',passcode.length+' of 4 password digits entered')}
+function enterDigit(d){if(gate.classList.contains('gone'))return;if(!gateMusicStarted){gateMusicStarted=true;on=true;song.play().catch(()=>{gateMusicStarted=false})}if(passcode.length>=4)return;passcode+=d;pwError.textContent='';paintPasscode();if(passcode.length===4){if(passcode==='2112'){gate.classList.add('gone');setTimeout(()=>gate.remove(),850)}else{pwError.textContent='That password didn?t match. Try again.';setTimeout(()=>{passcode='';paintPasscode()},750)}}}
+$('pwKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.digit!==undefined)enterDigit(b.dataset.digit);else if(b.dataset.action==='clear'){passcode='';pwError.textContent='';paintPasscode()}else if(b.dataset.action==='backspace'){passcode=passcode.slice(0,-1);pwError.textContent='';paintPasscode()}});
+document.addEventListener('keydown',e=>{if(gate.classList.contains('gone'))return;if(/^\d$/.test(e.key)){enterDigit(e.key)}else if(e.key==='Backspace'){passcode=passcode.slice(0,-1);paintPasscode()}});
+paintPasscode();
 
 // ---- stops ----
 const sheet=$('sheet'),card=$('card');
@@ -349,7 +382,7 @@ function rain(box,np,nf){for(let i=0;i<np+nf;i++){const e=document.createElement
   e.className=f?'flower':'petal';if(f)e.innerHTML=flower(FL[i%6]);else e.style.background=FL[i%6];
   e.style.cssText+='left:'+Math.random()*100+'%;animation-duration:'+d+'s;animation-delay:-'+Math.random()*d+'s;--dx:'+(Math.random()*160-80)+'px;--r:'+(Math.random()*720-360)+'deg';box.appendChild(e)}}
 // ---- love letter intro ----
-rain($('fxI'),16,3);
+rain($('fxGate'),16,3);rain($('fxI'),16,3);
 LETTER.lines.forEach((l,i)=>{const p=document.createElement('p');p.className='ln';p.style.setProperty('--i',i);p.textContent=l;$('lines').appendChild(p)});
 $('seal').onclick=()=>{const it=$('intro');if(it.classList.contains('open'))return;it.classList.add('open');
   setTimeout(()=>{it.classList.add('read');let i=0;const s=LETTER.to,tm=setInterval(()=>{$('to').textContent=s.slice(0,++i);
