@@ -84,6 +84,7 @@ box-shadow:0 0 18px color-mix(in srgb,var(--shade) 70%,transparent),0 3px 10px r
 .petal,.flower{position:absolute;top:-40px;animation:pfall linear infinite}
 .petal{width:12px;height:16px;border-radius:100% 0 100% 0;opacity:.85}
 @keyframes pfall{from{transform:translate(0,-40px) rotate(0)}to{transform:translate(var(--dx),calc(100vh + 80px)) rotate(var(--r))}}
+.level-options{display:none;gap:8px;margin:12px 0 4px}.level-options.show{display:flex}.level-options .btn{flex:1;min-width:0;padding:10px 7px;font-size:14px}
 #intro{position:absolute;inset:0;z-index:30;background:radial-gradient(120% 80% at 50% 25%,var(--shade),#1a0a1f 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .9s}
 #intro.gone{opacity:0;pointer-events:none}
 #gate{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(120% 80% at 50% 25%,var(--shade),#1a0a1f 78%);transition:opacity .8s}
@@ -393,7 +394,7 @@ $('begin').onclick=()=>{$('intro').classList.add('gone');$('cd').classList.add('
 // ---- arcade games ----
 function arcade(box,kind,goal,onWin,levels){
   const cv=document.createElement('canvas');cv.width=cv.height=320;cv.id='arc';box.appendChild(cv);const c=cv.getContext('2d');
-  let px=160,py=160,tap=false,g,msg='',mt=0,over=false,last=performance.now(),flash=0,lvl=0;const LV=levels||[goal];goal=LV[0];
+  let px=160,py=160,tap=false,g,msg='',mt=0,over=false,last=performance.now(),flash=0,lvl=0,singleLevel=false,optionalShown=false;const LV=levels||[goal];goal=LV[0];
   const stars=Array.from({length:40},()=>[Math.random()*320,Math.random()*320,Math.random()*1.6+.4]);
   const pos=e=>{const r=cv.getBoundingClientRect();px=(e.clientX-r.left)/r.width*320;py=(e.clientY-r.top)/r.height*320};
   cv.addEventListener('pointermove',pos);cv.addEventListener('pointerdown',e=>{pos(e);tap=true});
@@ -459,7 +460,7 @@ function arcade(box,kind,goal,onWin,levels){
   g=G.i(lvl);
   (function loop(now){if(!cv.isConnected)return;const dt=Math.min(.04,(now-last)/1000);last=now;
     if(!over){if(mt>0){mt-=dt;if(mt<=0){g=G.i(lvl);msg=''}}else{const r=G.u(g,dt);
-      if(r==='win'){if(lvl<LV.length-1){lvl++;goal=LV[lvl];msg='Level '+(lvl+1);mt=1.3}else{over=1;msg='Level clear!';setTimeout(onWin,900)}}else if(r==='lose'){msg='Try again';mt=1}}}
+      if(r==='win'){if(kind==='flap'&&lvl===0&&!optionalShown){over=1;msg='Level 1 clear!';optionalShown=true;const choices=document.createElement('div');choices.className='level-options show';choices.innerHTML='<button class="btn" type="button" data-level="1">Try level 2</button><button class="btn" type="button" data-level="2">Try level 3</button>';box.appendChild(choices);choices.querySelectorAll('button').forEach(b=>b.onclick=()=>{lvl=+b.dataset.level;goal=LV[lvl];singleLevel=true;over=0;msg='Level '+(lvl+1);mt=1.3;g=G.i(lvl)});setTimeout(onWin,900)}else if(singleLevel||lvl===LV.length-1){over=1;msg='Level clear!';setTimeout(onWin,900)}else{lvl++;goal=LV[lvl];msg='Level '+(lvl+1);mt=1.3}}else if(r==='lose'){msg='Try again';mt=1}}}
     c.fillStyle='#1a0a24';c.fillRect(0,0,320,320);c.fillStyle='rgba(255,214,227,.5)';stars.forEach(s=>c.fillRect(s[0],s[1],s[2],s[2]));
     if(flash>0){flash-=dt;c.fillStyle='rgba(255,80,120,.18)';c.fillRect(0,0,320,320)}
     G.d(g);c.fillStyle='#fff';c.font='600 16px Fraunces,Georgia,serif';c.textAlign='left';c.fillText(G.s(g)+' / '+goal,10,22);
