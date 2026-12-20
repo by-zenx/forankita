@@ -347,7 +347,7 @@ function setSong(n){view.style.setProperty('--shade',SHADES[n]);t0s=performance.
 $('cd').onclick=()=>{if(!started){started=true;on=true;setSong(Math.min(at,N-1))}else{on=!on;on?song.play().catch(()=>{}):song.pause()}icon()};
 let passcode='',gateMusicStarted=false;
 const gate=$('gate'),pwDots=$('pwDots'),pwError=$('pwError');
-function paintPasscode(){pwDots.textContent=Array.from({length:4},(_,i)=>i<passcode.length?'?':'?').join(' ');pwDots.setAttribute('aria-label',passcode.length+' of 4 password digits entered')}
+function paintPasscode(){pwDots.textContent=Array.from({length:4},(_,i)=>i<passcode.length?passcode[i]:'?').join(' ');pwDots.setAttribute('aria-label',passcode.length?passcode+' entered':'Password: empty')}
 function enterDigit(d){if(gate.classList.contains('gone'))return;if(!gateMusicStarted){gateMusicStarted=true;on=true;song.play().catch(()=>{gateMusicStarted=false})}if(passcode.length>=4)return;passcode+=d;pwError.textContent='';paintPasscode();if(passcode.length===4){if(passcode==='2112'){gate.classList.add('gone');setTimeout(()=>gate.remove(),850)}else{pwError.textContent='That password didn?t match. Try again.';setTimeout(()=>{passcode='';paintPasscode()},750)}}}
 $('pwKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.digit!==undefined)enterDigit(b.dataset.digit);else if(b.dataset.action==='clear'){passcode='';pwError.textContent='';paintPasscode()}else if(b.dataset.action==='backspace'){passcode=passcode.slice(0,-1);pwError.textContent='';paintPasscode()}});
 document.addEventListener('keydown',e=>{if(gate.classList.contains('gone'))return;if(/^\d$/.test(e.key)){enterDigit(e.key)}else if(e.key==='Backspace'){passcode=passcode.slice(0,-1);paintPasscode()}});
