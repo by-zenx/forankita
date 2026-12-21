@@ -255,11 +255,14 @@ const PHOTOS = [
   'images/6143174079926702890_121.jpg',
   'images/6143174079926702894_121.jpg'
 ];
-const SONG_NAME = "Coming Up Roses";
+const PINK_SONG_NAME = "Coming Up Roses";
+const MOON_SONG_NAME = "Cinnamon Girl - Slowed";
 // Mostly pink, with violet, blue and red
 let moonTheme=false;const PINK_SHADES=["#e0508c","#7b48c9","#f06aa6","#4a6bd0","#d6335a","#8f4fd6","#f06aa6"];const MOON_SHADES=["#86b8dd","#6a9dce","#e5ae91","#c98b91","#6e709e","#343f70","#1b294e"];
 // One background song, looped for the whole walk (embedded so the page stays a single file)
-const TRACK = 'coming-up-roses.mp3'; // Separate media file keeps keypad handlers responsive while the page loads.
+const PINK_TRACK = 'coming-up-roses.mp3'; // Separate media file keeps keypad handlers responsive while the page loads.
+const MOON_TRACK = 'music/Lana_Del_Rey_Cinnamon_Girl_Best_Part_Loop_Slowed_ReverbMP3_160K.mp3';
+const currentTrack=()=>moonTheme?MOON_TRACK:PINK_TRACK;
 const STOPS = [
  {t:"game", k:"catch", goal:10, h:"Catch the hearts", p:"Slide to move. Catch pink hearts, dodge the blue ones."},
  {t:"game", k:"shoot", goal:15, h:"Cupid’s shot", p:"Slide to move. Your arrows fire by themselves."},
@@ -374,10 +377,10 @@ sc.addEventListener('click',e=>{if(!started||sheetOpen)return;const r=view.getBo
 
 // ---- music + mini player ----
 const song=new Audio();song.loop=true;song.preload='auto';song.volume=.8;
-if(TRACK.startsWith('data:')){try{const b=atob(TRACK.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);song.src=URL.createObjectURL(new Blob([u],{type:'audio/mpeg'}))}catch(e){song.src=TRACK}}else song.src=TRACK
-$('song').textContent=SONG_NAME;
+song.src=currentTrack();
+$('song').textContent=moonTheme?MOON_SONG_NAME:PINK_SONG_NAME;
 // safety nets: fall back to the raw data link if the blob is refused, and retry on the next touch if the browser blocked autoplay
-let triedRaw=false;song.addEventListener('error',()=>{if(!triedRaw){triedRaw=true;song.src=TRACK;if(started&&on)song.play().catch(()=>{})}});
+let triedRaw=false;song.addEventListener('error',()=>{if(!triedRaw){triedRaw=true;song.src=currentTrack();if(started&&on)song.play().catch(()=>{})}});
 function kick(){if(started&&on&&song.paused)song.play().catch(()=>{})}
 ['pointerdown','touchend','click'].forEach(e=>document.addEventListener(e,kick,true));
 const icon=()=>$('cd').classList.toggle('spin',started&&on);
@@ -385,7 +388,7 @@ const icon=()=>$('cd').classList.toggle('spin',started&&on);
 function setSong(n){view.style.setProperty('--shade',(moonTheme?MOON_SHADES:PINK_SHADES)[n]);t0s=performance.now();
   if(on&&song.paused)song.play().catch(()=>{})}
 $('cd').onclick=()=>{if(!started){started=true;on=true;setSong(Math.min(at,N-1))}else{on=!on;on?song.play().catch(()=>{}):song.pause()}icon()};
-$('themeToggle').onclick=()=>{moonTheme=!moonTheme;view.classList.toggle('moon-theme',moonTheme);const b=$('themeToggle');b.textContent=moonTheme?'? Pink vibe':'? Moon vibe';b.setAttribute('aria-label',moonTheme?'Switch to pink theme':'Switch to moon theme');b.setAttribute('aria-pressed',String(moonTheme));view.style.setProperty('--shade',(moonTheme?MOON_SHADES:PINK_SHADES)[Math.min(at,N-1)])};
+$('themeToggle').onclick=()=>{moonTheme=!moonTheme;view.classList.toggle('moon-theme',moonTheme);const b=$('themeToggle');b.textContent=moonTheme?'? Pink vibe':'? Moon vibe';b.setAttribute('aria-label',moonTheme?'Switch to pink theme':'Switch to moon theme');b.setAttribute('aria-pressed',String(moonTheme));view.style.setProperty('--shade',(moonTheme?MOON_SHADES:PINK_SHADES)[Math.min(at,N-1)]);$('song').textContent=moonTheme?MOON_SONG_NAME:PINK_SONG_NAME;song.src=currentTrack();song.load();if(started&&on)song.play().catch(()=>{})};
 let passcode='',gateMusicStarted=false;
 const gate=$('gate'),pwDots=$('pwDots'),pwError=$('pwError');
 function paintPasscode(){pwDots.textContent=Array.from({length:4},(_,i)=>i<passcode.length?passcode[i]:'\u25cb').join(' ');pwDots.setAttribute('aria-label',passcode.length?passcode+' entered':'Password: empty')}
