@@ -302,7 +302,7 @@ const sizeSpacer=()=>{spc.style.height=(limitD()*RATIO+sc.clientHeight)+'px'};
 sizeSpacer();addEventListener('resize',sizeSpacer);
 const camT=()=>clamp(pos.y-H*.66,0,WH-H); cam=camT();
 function refreshNodes(){const n=firstOpen();nodes.forEach((d,i)=>{d.classList.toggle('done',done[i]);d.classList.toggle('now',i===n)})}
-// done.fill(true);refreshNodes(); // TEST ONLY: uncomment to unlock every stop and reach the finale.
+// done.fill(true);sizeSpacer();refreshNodes(); // TEST ONLY: uncomment to unlock every stop and reach the finale.
 let lastT=performance.now(),wUntil=0,lastLv=-1,lastLbl='';
 (function loop(now){
   const dt=Math.min(.05,Math.max(.001,(now-lastT)/1000));lastT=now;
